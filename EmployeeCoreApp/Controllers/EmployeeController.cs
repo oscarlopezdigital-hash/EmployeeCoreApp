@@ -1,45 +1,38 @@
-﻿using EmployeeCoreApp.Models;
+﻿using EmployeeCoreApp.Data;
+using EmployeeCoreApp.Models;
 using EmployeeCoreApp.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace EmployeeCoreApp.Controllers
 {
     public class EmployeeController : Controller
     {
-        static List<Employee> allEmployees = new List<Employee>();
-        static List<Department> allDepartments = new List<Department>()
-        {
-            new Department(){ DepartmentID=1, DepartmentName="HR"},
-            new Department(){ DepartmentID=2, DepartmentName="IT"},
-            new Department(){ DepartmentID=3, DepartmentName="Finance"},
-            new Department(){ DepartmentID=4, DepartmentName="Marketing"},
-        };
+        private readonly EmployeeContext _context;
 
-        public EmployeeController()
+        public EmployeeController(EmployeeContext context)
         {
-            if (!allEmployees.Any())
-            {
-                allEmployees.Add(new Employee
-                {
-                    ID = 1,
-                    EmployeeName = "Oscar Lopez",
-                    HourlyWage = 20.00m,
-                    Department = allDepartments.Single(d => d.DepartmentID == 2)
-                });
-            }
+            _context = context;
         }
 
-        public IActionResult AllEmployee()
+        // 1. Listar todos los empleados (Read)
+        public async Task<IActionResult> AllEmployee()
         {
-            return View(allEmployees);
+            var employees = await _context.Employees
+                                          .Include(e => e.Department)
+                                          .ToListAsync();
+
+            return View(employees);
         }
 
-        public IActionResult AddAnEmployee()
+        // 2. Mostrar el formulario para añadir un empleado (Create - GET)
+        public async Task<IActionResult> AddAnEmployee()
         {
-            var departments = allDepartments;
+            var departments = await _context.Departments.ToListAsync();
 
             var vm = new EmployeeAddViewModel
             {
@@ -49,20 +42,83 @@ namespace EmployeeCoreApp.Controllers
             return View(vm);
         }
 
+        // 3. Procesar el formulario para añadir un empleado (Create - POST)
         [HttpPost]
-        public IActionResult AddAnEmployee(EmployeeAddViewModel vm)
+        public async Task<IActionResult> AddAnEmployee(EmployeeAddViewModel vm)
         {
-            var department = allDepartments
-                                    .SingleOrDefault(d => d.DepartmentID == vm.DepartmentID);
-
-            int nextId = allEmployees.Any() ? allEmployees.Max(e => e.ID) + 1 : 1;
-            vm.Employee.ID = nextId;
+            var department = await _context.Departments
+                                           .SingleOrDefaultAsync(d => d.DepartmentID == vm.DepartmentID);
 
             vm.Employee.Department = department;
+            vm.Employee.DepartmentID = vm.DepartmentID;
 
-            allEmployees.Add(vm.Employee);
+            _context.Employees.Add(vm.Employee);
+            await _context.SaveChangesAsync();
 
-            return RedirectToAction("AllEmployee");
+            return RedirectToAction(nameof(AllEmployee));
+        }
+
+        // 4. Mostrar el formulario para editar un empleado (Update - GET)
+        public async Task<IActionResult> EditEmployee(int id)
+        {
+            var employeeToEdit = await _context.Employees
+                                               .Include(e => e.Department)
+                                               .SingleOrDefaultAsync(e => e.ID == id);
+
+            if (employeeToEdit == null)
+            {
+                return NotFound();
+            }
+
+            var departments = await _context.Departments.ToListAsync();
+
+            var vm = new EmployeeAddViewModel
+            {
+                Employee = employeeToEdit,
+                DepartmentID = employeeToEdit.DepartmentID,
+                DepartmentList = new SelectList(departments, "DepartmentID", "DepartmentName")
+            };
+
+            return View(vm);
+        }
+
+        // 5. Procesar el formulario de edición (Update - POST)
+        [HttpPost]
+        public async Task<IActionResult> EditEmployee(EmployeeAddViewModel vm)
+        {
+            var existingEmployee = await _context.Employees.FindAsync(vm.Employee.ID);
+
+            if (existingEmployee == null)
+            {
+                return NotFound();
+            }
+
+            var department = await _context.Departments
+                                           .SingleOrDefaultAsync(d => d.DepartmentID == vm.DepartmentID);
+
+            existingEmployee.EmployeeName = vm.Employee.EmployeeName;
+            existingEmployee.HourlyWage = vm.Employee.HourlyWage;
+            existingEmployee.Department = department;
+            existingEmployee.DepartmentID = vm.DepartmentID;
+
+            _context.Employees.Update(existingEmployee);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(AllEmployee));
+        }
+
+        // 6. Eliminar un empleado (Delete)
+        public async Task<IActionResult> DeleteEmployee(int id)
+        {
+            var employeeToRemove = await _context.Employees.FindAsync(id);
+
+            if (employeeToRemove != null)
+            {
+                _context.Employees.Remove(employeeToRemove);
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction(nameof(AllEmployee));
         }
     }
 }
