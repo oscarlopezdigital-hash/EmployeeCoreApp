@@ -1,0 +1,49 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+    ViewBag.Title = "Todos los Empleados";
+}
+@using EmployeeCoreApp.Models
+@model List<Employee>
+
+<p>
+    <a asp-asp-controller="Employee" asp-action="AddAnEmployee" class="btn btn-primary">
+        Añadir un nuevo empleado
+    </a>
+</p>
+
+<h3>All Employees List</h3>
+
+@{
+    if (Model.Count < 1)
+    {
+        <p>No Employee yet</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+                <tr class="table-dark">
+                    <th>ID</th>
+                    <th>EmployeeName</th>
+                    <th>HourlyWage</th>
+                    <th>Department</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    foreach (var employee in Model)
+                    {
+                        <tr>
+                            <td>@employee.ID</td>
+                            <td>@employee.EmployeeName</td>
+                            <td>@employee.HourlyWage</td>
+                            <td>@(employee.Department?.DepartmentName)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+}

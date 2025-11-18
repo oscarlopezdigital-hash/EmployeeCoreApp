@@ -1,0 +1,35 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+    ViewBag.Title = "Añadir un nuevo empleado";
+}
+@model EmployeeCoreApp.ViewModels.EmployeeAddViewModel
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-controller="Employee" asp-action="AddAnEmployee" method="post">
+
+    <div class="form-group">
+        <label asp-for="Employee.EmployeeName" class="control-label">Nombre del Empleado</label>
+        <input asp-for="Employee.EmployeeName" class="form-control" required />
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Employee.HourlyWage" class="control-label">Precio Hora</label>
+        <input asp-for="Employee.HourlyWage" type="number" step="0.01" class="form-control" required />
+    </div>
+
+    <div class="form-group">
+        <label asp-for="DepartmentID" class="control-label">Departamento</label>
+
+        <select asp-for="DepartmentID" asp-items="@Model.DepartmentList" class="form-control" required>
+            <option value="">-- Seleccionar Departamento --</option>
+        </select>
+    </div>
+
+    <br />
+    <div class="form-group">
+        <button type="submit" class="btn btn-success">Add Employee</button>
+    </div>
+</form>
